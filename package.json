@@ -1,0 +1,27 @@
+{
+  "name": "ai-construction-system",
+  "version": "1.0.0",
+  "description": "AI Powered Smart Construction Monitoring & Predictive Management System",
+  "keywords": [
+    "construction",
+    "ai",
+    "monitoring",
+    "safety"
+  ],
+  "license": "MIT",
+  "author": "Divya7978",
+  "type": "module",
+  "main": "backend/server.js",
+  "scripts": {
+    "dev": "concurrently \"npm run backend:dev\" \"npm run frontend:dev\"",
+    "start": "concurrently \"npm run backend:start\" \"npm run frontend:start\"",
+    "backend:dev": "cd backend && npm run dev",
+    "backend:start": "cd backend && npm start",
+    "frontend:dev": "cd frontend && npm run dev",
+    "frontend:start": "cd frontend && npm start",
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install && cd .."
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}

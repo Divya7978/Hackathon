@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ConstructAI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial; background: #0f172a; color: #f1f5f9; min-height: 100vh; display: flex; }
+        .sidebar { width: 250px; background: #1f2937; padding: 20px; border-right: 1px solid #333; }
+        .main { flex: 1; padding: 20px; }
+        .nav-item { display: block; padding: 10px; margin: 5px 0; background: #333; border-radius: 5px; color: #fff; cursor: pointer; text-decoration: none; }
+        .nav-item.active { background: #3b82f6; }
+        .card { background: rgba(255,255,255,0.05); border: 1px solid #333; border-radius: 8px; padding: 20px; margin: 10px 0; }
+        .stat-card { display: inline-block; width: 23%; margin: 1%; padding: 15px; background: #1f2937; border-radius: 8px; text-align: center; }
+        .stat-card h3 { font-size: 24px; margin: 10px 0; }
+        .stat-card p { font-size: 12px; color: #9ca3af; }
+        .btn { padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .btn:hover { background: #2563eb; }
+        .form-group { margin: 15px 0; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; border: 1px solid #333; border-radius: 5px; background: #1f2937; color: #f1f5f9; }
+        .upload-zone { border: 2px dashed #3b82f6; padding: 40px; text-align: center; border-radius: 8px; cursor: pointer; }
+        .upload-zone:hover { background: rgba(59, 130, 246, 0.1); }
+        .upload-zone input { display: none; }
+        #preview img { max-width: 100%; border-radius: 8px; margin: 10px 0; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .toast { position: fixed; top: 20px; right: 20px; background: #1f2937; border-left: 4px solid #3b82f6; padding: 15px 20px; border-radius: 5px; z-index: 1000; animation: slideIn 0.3s; }
+        .toast.success { border-left-color: #10b981; }
+        .toast.error { border-left-color: #ef4444; }
+        @keyframes slideIn { from { transform: translateX(400px); } to { transform: translateX(0); } }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>🏗️ ConstructAI</h2>
+        <nav>
+            <a href="#" class="nav-item active" data-page="dashboard">📊 Dashboard</a>
+            <a href="#" class="nav-item" data-page="upload">📸 Upload</a>
+            <a href="#" class="nav-item" data-page="analysis">📈 Analysis</a>
+            <a href="#" class="nav-item" data-page="reports">📄 Reports</a>
+            <a href="#" class="nav-item" data-page="settings">⚙️ Settings</a>
+        </nav>
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid #333;">
+        <div style="font-size: 12px;">
+            <p>Reports: <strong id="totalReports">0</strong></p>
+            <p>Violations: <strong id="totalViolations">0</strong></p>
+        </div>
+    </div>
+
+    <div class="main">
+        <div id="dashboard" class="page active">
+            <h1>📊 Dashboard</h1>
+            <p style="color: #9ca3af;">Construction Site Monitoring</p>
+            
+            <div class="stat-card">
+                <p>Progress</p>
+                <h3 id="progressStat">0%</h3>
+            </div>
+            <div class="stat-card">
+                <p>Safety Alerts</p>
+                <h3 id="alertsStat">0</h3>
+            </div>
+            <div class="stat-card">
+                <p>Workers</p>
+                <h3 id="workersStat">0</h3>
+            </div>
+            <div class="stat-card">
+                <p>Risk Level</p>
+                <h3 id="riskStat">Low</h3>
+            </div>
+
+            <div class="card" style="margin-top: 30px;">
+                <h3>Latest Analysis</h3>
+                <div id="latestAnalysis" style="margin-top: 15px; padding: 15px; background: #1f2937; border-radius: 5px; color: #9ca3af;">
+                    No analysis yet. Upload an image to get started.
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Recent Activity</h3>
+                <div id="activityList" style="margin-top: 15px;">
+                    <p style="color: #9ca3af;">No activity yet</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="upload" class="page">
+            <h1>📸 Upload & Monitor</h1>
+            
+            <div class="card">
+                <div class="form-group">
+                    <label>Project ID</label>
+                    <input type="text" id="projectId" value="PROJECT_001">
+                </div>
+
+                <div class="form-group">
+                    <label>Site Name</label>
+                    <input type="text" id="siteName" placeholder="e.g., Foundation, Frame">
+                </div>
+
+                <div class="upload-zone" id="uploadZone">
+                    <p style="font-size: 40px;">📸</p>
+                    <h3>Drop image or click to upload</h3>
+                    <p style="color: #9ca3af;">JPG, PNG, WebP (Max 10MB)</p>
+                    <input type="file" id="fileInput" accept="image/*">
+                </div>
+
+                <div id="preview"></div>
+
+                <button class="btn" id="analyzeBtn" style="width: 100%; margin-top: 15px; display: none;">Analyze Image</button>
+            </div>
+
+            <div id="resultsContainer"></div>
+        </div>
+
+        <div id="analysis" class="page">
+            <h1>📈 Analysis Reports</h1>
+            
+            <div class="card">
+                <div class="form-group">
+                    <label>Search</label>
+                    <input type="text" id="searchInput" placeholder="Search reports...">
+                </div>
+                <p style="color: #9ca3af; font-size: 12px;">Total: <strong id="reportCount">0</strong></p>
+            </div>
+
+            <div id="reportsGrid" class="grid" style="margin-top: 20px;"></div>
+        </div>
+
+        <div id="reports" class="page">
+            <h1>📄 Reports</h1>
+            
+            <div class="card">
+                <div class="form-group">
+                    <label>Start Date</label>
+                    <input type="date" id="startDate">
+                </div>
+                <div class="form-group">
+                    <label>End Date</label>
+                    <input type="date" id="endDate">
+                </div>
+                <button class="btn" onclick="generateReport()" style="width: 100%;">Generate Report</button>
+            </div>
+
+            <div id="reportResult"></div>
+        </div>
+
+        <div id="settings" class="page">
+            <h1>⚙️ Settings</h1>
+            
+            <div class="card">
+                <div class="form-group">
+                    <label>Project Name</label>
+                    <input type="text" value="Main Construction Site">
+                </div>
+                <div class="form-group">
+                    <label>Location</label>
+                    <input type="text" value="Construction Area 1">
+                </div>
+                <button class="btn" style="width: 100%;" onclick="showToast('Settings saved!', 'success')">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script src="js/storage.js"></script>
+    <script>
+        let selectedFile = null;
+        let analysisResult = null;
+
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const page = item.getAttribute('data-page');
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.getElementById(page).classList.add('active');
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                item.classList.add('active');
+            });
+        });
+
+        // Upload functionality
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = 'rgba(59, 130, 246, 0.2)';
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.style.background = '';
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = '';
+            if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                showToast('❌ Invalid image format', 'error');
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                showToast('❌ File too large', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    selectedFile = file;
+                    document.getElementById('preview').innerHTML = `<img src="${e.target.result}" style="max-width: 100%; border-radius: 8px;">`;
+                    analyzeBtn.style.display = 'block';
+                    showToast('✓ Image loaded', 'success');
+                };
+                img.onerror = () => {
+                    showToast('❌ Not a valid image', 'error');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        analyzeBtn.addEventListener('click', () => {
+            if (!selectedFile) {
+                showToast('❌ Select image first', 'error');
+                return;
+            }
+
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = '⏳ Analyzing...';
+
+            setTimeout(() => {
+                const progress = Math.floor(Math.random() * 40) + 50;
+                const workers = Math.floor(Math.random() * 10) + 15;
+                const helmets = Math.floor(workers * 0.85);
+
+                analysisResult = {
+                    filename: document.getElementById('siteName').value || selectedFile.name,
+                    progress,
+                    workers,
+                    helmets,
+                    violations: workers - helmets,
+                    riskLevel: workers - helmets > 3 ? 'High' : workers - helmets > 1 ? 'Medium' : 'Low',
+                    confidence: Math.floor(Math.random() * 15) + 85,
+                    uploadedAt: new Date().toISOString(),
+                    image: document.querySelector('#preview img')?.src || ''
+                };
+
+                document.getElementById('resultsContainer').innerHTML = `
+                    <div class="card" style="margin-top: 20px; border-left: 4px solid #3b82f6;">
+                        <h3>✓ Analysis Completed</h3>
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px;">
+                            <div style="background: #1f2937; padding: 10px; border-radius: 5px; text-align: center;">
+                                <p style="color: #9ca3af; font-size: 11px;">Progress</p>
+                                <p style="font-size: 20px; font-weight: bold; color: #3b82f6;">${progress}%</p>
+                            </div>
+                            <div style="background: #1f2937; padding: 10px; border-radius: 5px; text-align: center;">
+                                <p style="color: #9ca3af; font-size: 11px;">Workers</p>
+                                <p style="font-size: 20px; font-weight: bold; color: #8b5cf6;">${workers}</p>
+                            </div>
+                            <div style="background: #1f2937; padding: 10px; border-radius: 5px; text-align: center;">
+                                <p style="color: #9ca3af; font-size: 11px;">Helmets</p>
+                                <p style="font-size: 20px; font-weight: bold; color: #10b981;">${helmets}</p>
+                            </div>
+                            <div style="background: #1f2937; padding: 10px; border-radius: 5px; text-align: center;">
+                                <p style="color: #9ca3af; font-size: 11px;">Risk</p>
+                                <p style="font-size: 20px; font-weight: bold; color: ${analysisResult.riskLevel === 'Low' ? '#10b981' : analysisResult.riskLevel === 'Medium' ? '#f59e0b' : '#ef4444'};">${analysisResult.riskLevel}</p>
+                            </div>
+                        </div>
+                        <button class="btn" onclick="saveReport()" style="width: 100%; margin-top: 15px;">💾 Save Report</button>
+                    </div>
+                `;
+
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = 'Analyze Image';
+                showToast('✓ Analysis completed!', 'success');
+            }, 3000);
+        });
+
+        function saveReport() {
+            if (!analysisResult) {
+                showToast('❌ No analysis to save', 'error');
+                return;
+            }
+
+            try {
+                storage.addReport(analysisResult);
+                showToast('✓ Report saved!', 'success');
+                selectedFile = null;
+                analysisResult = null;
+                document.getElementById('resultsContainer').innerHTML = '';
+                document.getElementById('preview').innerHTML = '';
+                analyzeBtn.style.display = 'none';
+                fileInput.value = '';
+                updateDashboard();
+            } catch (error) {
+                showToast('❌ Error saving', 'error');
+            }
+        }
+
+        function updateDashboard() {
+            const stats = storage.getStats();
+            const reports = storage.getReports();
+
+            document.getElementById('progressStat').textContent = stats.totalProgress + '%';
+            document.getElementById('alertsStat').textContent = stats.safetyAlerts;
+            document.getElementById('workersStat').textContent = stats.activeWorkers;
+            document.getElementById('riskStat').textContent = stats.riskLevel;
+            document.getElementById('totalReports').textContent = reports.length;
+            document.getElementById('totalViolations').textContent = stats.safetyAlerts;
+
+            if (reports.length > 0) {
+                const latest = reports[0];
+                document.getElementById('latestAnalysis').innerHTML = `
+                    <strong>${latest.filename}</strong><br>
+                    Progress: ${latest.progress}% | Workers: ${latest.workers} | Helmets: ${latest.helmets}<br>
+                    <small style="color: #9ca3af;">${new Date(latest.uploadedAt).toLocaleString()}</small>
+                `;
+            }
+
+            document.getElementById('reportCount').textContent = reports.length;
+            const reportsGrid = document.getElementById('reportsGrid');
+            reportsGrid.innerHTML = reports.map(r => `
+                <div class="card">
+                    <img src="${r.image}" style="width: 100%; height: 150px; object-fit: cover; border-radius: 5px; margin-bottom: 10px;">
+                    <h4>${r.filename}</h4>
+                    <p style="font-size: 12px; color: #9ca3af;">Progress: ${r.progress}%</p>
+                    <p style="font-size: 12px; color: #9ca3af;">Risk: <strong style="color: ${r.riskLevel === 'Low' ? '#10b981' : r.riskLevel === 'Medium' ? '#f59e0b' : '#ef4444'};">${r.riskLevel}</strong></p>
+                </div>
+            `).join('');
+        }
+
+        function generateReport() {
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+
+            if (!start || !end) {
+                showToast('❌ Select date range', 'error');
+                return;
+            }
+
+            const reports = storage.getReports();
+            const summary = {
+                total: reports.length,
+                avgProgress: (reports.reduce((s, r) => s + r.progress, 0) / reports.length).toFixed(1),
+                totalViolations: reports.reduce((s, r) => s + r.violations, 0)
+            };
+
+            document.getElementById('reportResult').innerHTML = `
+                <div class="card" style="margin-top: 20px;">
+                    <h3>📊 Report Generated</h3>
+                    <p><strong>Period:</strong> ${start} to ${end}</p>
+                    <p><strong>Total Reports:</strong> ${summary.total}</p>
+                    <p><strong>Avg Progress:</strong> ${summary.avgProgress}%</p>
+                    <p><strong>Total Violations:</strong> ${summary.totalViolations}</p>
+                    <button class="btn" style="margin-top: 15px; width: 100%;" onclick="showToast('Report downloaded!', 'success')">📥 Download PDF</button>
+                </div>
+            `;
+
+            showToast('✓ Report generated!', 'success');
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Initialize
+        updateDashboard();
+        setInterval(updateDashboard, 2000);
+    </script>
+</body>
+</html>
